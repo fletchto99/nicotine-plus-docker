@@ -8,29 +8,35 @@ async function checkPage(browser, url, label, contextOpts = {}) {
   const logs = [];
   const context = await browser.newContext(contextOpts);
   const page = await context.newPage();
+  page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => {
     logs.push(msg.text());
     if (msg.type() === 'error' && msg.text().includes('FATAL')) {
       errors.push(msg.text());
     }
   });
-  await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-  await page.waitForTimeout(3000);
-  const preflightPassed = logs.some(l => l.includes('Pre-flight checks passed'));
-  const hasSecureContextError = logs.some(l => l.includes('Not in a secure context'));
-  const hasVideoDecoderError = logs.some(l => l.includes('does not support the VideoDecoder'));
-  console.log(`[${label}] Console logs: ${logs.length}, Pre-flight passed: ${preflightPassed}, Secure context error: ${hasSecureContextError}, VideoDecoder error: ${hasVideoDecoderError}, FATAL errors: ${errors.length}`);
-  if (errors.length > 0) {
-    errors.forEach(e => console.error(`  [${label}] ${e}`));
+  try {
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    if (!response || !response.ok()) {
+      throw new Error(`${label}: Selkies web UI returned HTTP ${response?.status()}`);
+    }
+    // Selkies sizes its canvas before streaming, so require video data as well.
+    await page.waitForFunction(() =>
+      Number(window.videoChunksReceived) > 0 &&
+      [...document.querySelectorAll('canvas')].some(c => c.width >= 640 && c.height > 0),
+    null, { timeout: 30000 });
+    const hasSecureContextError = logs.some(l => l.includes('Not in a secure context'));
+    const hasVideoDecoderError = logs.some(l => l.includes('does not support the VideoDecoder'));
+    if (hasSecureContextError || hasVideoDecoderError || errors.length > 0) {
+      throw new Error(`${label}: Selkies web UI failed to initialize correctly`);
+    }
+    console.log(`[${label}] Selkies web UI is receiving video`);
+  } catch (err) {
+    [...logs.slice(-50), ...errors].forEach(message => console.error(`  [${label}] ${message}`));
+    throw err;
+  } finally {
+    await context.close();
   }
-  await context.close();
-  if (hasSecureContextError || hasVideoDecoderError || errors.length > 0) {
-    throw new Error(`${label}: Selkies web UI failed to initialize correctly`);
-  }
-  if (!preflightPassed) {
-    throw new Error(`${label}: Selkies pre-flight checks did not pass`);
-  }
-  console.log(`[${label}] Selkies web UI loaded successfully`);
 }
 
 (async () => {

@@ -13,6 +13,8 @@ ENV \
   HARDEN_DESKTOP="true" \
   HARDEN_OPENBOX="true" \
   NO_GAMEPAD="true" \
+  NO_WEBCAM="true" \
+  NO_STEAM="true" \
   START_DOCKER="false" \
   SELKIES_SECOND_SCREEN="false" \
   SELKIES_MICROPHONE_ENABLED="false" \

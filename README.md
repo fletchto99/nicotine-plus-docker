@@ -21,6 +21,32 @@ The application can be accessed at:
 
 > **⚠️ Breaking Change (Selkies migration):** The underlying [Selkies](https://github.com/selkies-project/selkies) web client now uses the WebCodecs API for video decoding, which requires a [Secure Context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts). This means **plain HTTP access only works via `localhost`**. For remote access, you must use HTTPS on port `6081` or place the container behind a reverse proxy with HTTPS termination (e.g. [SWAG](https://github.com/linuxserver/docker-swag)). A self-signed certificate is automatically generated on first run.
 
+### Upgrading to Selkies 2
+
+Selkies is supplied by the LinuxServer `baseimage-selkies:debiantrixie` base
+image, not installed separately. Rebuilding with `--pull` picks up Selkies 2
+without changing the Debian release. After an updated Nicotine+ image is
+published, pull it and recreate your container:
+
+```bash
+docker compose pull nicotine-plus
+docker compose up -d nicotine-plus
+```
+
+Keep your existing `/config` and download mounts; the HTTP/HTTPS ports and
+Nicotine+ settings are unchanged. Back up `/config` before upgrading.
+
+If you customized Selkies in your Compose file:
+
+* Remove `SELKIES_ENCODER` to use the new multi-codec defaults, or replace `x264enc` with `h264enc`. Remove striped encoder overrides; current Selkies releases no longer support them.
+* Rename `SELKIES_H264_*` settings to `SELKIES_VIDEO_*` (for example, `SELKIES_VIDEO_CRF`).
+* Remove `DISABLE_ZINK` and `MAX_RES`; they are no longer used.
+
+WebSockets remain the default transport; WebRTC is optional and does not
+require any port changes unless you explicitly enable it. See the centralized
+[Selkies documentation](https://docs.linuxserver.io/selkies/) for current
+configuration and migration details.
+
 ## Usage
 
 Here are some example snippets to help you get started creating a container.
@@ -86,7 +112,12 @@ Container images are configured using parameters passed at runtime (such as thos
 
 | Variable | Description |
 | :----: | --- |
-| `--device /dev/dri:/dev/dri` | Mount a GPU into the container for hardware acceleration. Only **Open Source** drivers are supported (Intel, AMDGPU, Radeon, ATI, Nouveau). |
+| `--device /dev/dri:/dev/dri` | Mount an Intel/AMD render device for hardware acceleration. Detected automatically on x86-64; ARM64 requires opting in with `AUTO_GPU=true` or setting `DRI_NODE`. |
+
+NVIDIA acceleration is also supported through the NVIDIA Container Toolkit.
+Selkies 2 requires host driver 580+ and toolkit 1.20.1+, with
+`/dev/nvidia-modeset` passed through. See the
+[GPU guide](https://docs.linuxserver.io/selkies/user-guide/gpu/) for the full setup.
 
 ### Options in all Selkies-based GUI containers
 
@@ -113,15 +144,19 @@ This container ships with sensible security defaults enabled:
 | :----: | :----: | --- |
 | `HARDEN_DESKTOP` | `true` | Disables sudo, terminal emulators, and `xdg-open`/`exo-open`. Also hides file transfer and app launcher UI in Selkies sidebar. |
 | `HARDEN_OPENBOX` | `true` | Disables close button, right-click/middle-click menus, and escape keybinds. Automatically enables `RESTART_APP` so Nicotine+ restarts if closed. |
+| `NO_WEBCAM` | `true` | Disables Selkies 2's virtual webcam and browser camera forwarding. |
+| `NO_STEAM` | `true` | Removes the built-in Steam installer from this single-application image. |
 
-These can be overridden by setting the variable to `false` in your environment if needed.
+Set the `HARDEN_*` variables or `NO_STEAM` to `false` to disable those
+restrictions. `NO_WEBCAM` is presence-based: setting it to `false` does not
+enable webcam forwarding.
 
 #### Additional hardening options
 
 | Variable | Description |
 | :----: | --- |
-| `SELKIES_MASTER_TOKEN` | Enables token-based authentication instead of basic auth. See [Selkies docs](https://docs.linuxserver.io/images/docker-baseimage-selkies/#control-plane-api-for-token-management) for details. |
-| `SELKIES_CLIPBOARD_ENABLED` | Set to `false` to disable clipboard sync between host and container. |
+| `SELKIES_MASTER_TOKEN` | Enables token-based authentication instead of basic auth. See [Selkies security docs](https://docs.linuxserver.io/selkies/user-guide/security/) for details. |
+| `SELKIES_ENABLE_CLIPBOARD` | Set to `false` to disable clipboard sync between host and container. |
 
 > **Note:** The built-in basic auth (`PASSWORD`) is a convenience feature, not a robust security mechanism. For internet-facing deployments, place the container behind a reverse proxy with proper authentication (e.g. [SWAG](https://github.com/linuxserver/docker-swag)).
 
@@ -186,6 +221,8 @@ docker build \
 
 Pull requests run build checks and workflow linting, plus browser smoke tests on
 native AMD64 and ARM64 runners. Browser tests use Node.js 24.
+Build checks pull the current base image, and smoke tests require Selkies 2.x
+and incoming video on both HTTPS and localhost HTTP.
 
 Publishing builds each architecture once on a native runner with a shared UTC
 build timestamp and uploads the images to GHCR by digest. Both image digests
@@ -197,6 +234,7 @@ refresh installed dependencies.
 
 ## Versions
 
+* **09.12.26:** - Updated for Selkies 2 on Debian Trixie, with multi-codec migration guidance and streaming smoke checks. Disabled the new virtual webcam and Steam installer by default.
 * **17.09.26:** - Migrated to Debian Trixie base (from Ubuntu Noble).
 * **09.04.26:** - Migrated to Ubuntu Noble base (from Arch Linux). Nicotine+ installed from official PPA.
 * **02.04.26:** - Migrated to baseimage-selkies (from baseimage-kasmvnc). Arch Linux base with Wayland support. **Breaking:** Remote HTTP access no longer works; use HTTPS (`:6081`) or a reverse proxy instead (see [Application Setup](#application-setup)).
