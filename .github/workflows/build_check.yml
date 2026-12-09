@@ -56,6 +56,7 @@ jobs:
           file: Dockerfile
           platforms: linux/${{ matrix.arch }}
           push: false
+          pull: true
           build-args: |
             VERSION=${{ steps.get_version.outputs.VERSION }}
             BUILD_DATE=${{ steps.get_version.outputs.BUILD_DATE }}

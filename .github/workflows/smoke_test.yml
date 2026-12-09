@@ -57,6 +57,7 @@ jobs:
           file: Dockerfile
           platforms: linux/${{ matrix.arch }}
           push: false
+          pull: true
           load: true
           tags: ${{ env.TEST_IMAGE }}:latest
           build-args: |
@@ -117,6 +118,15 @@ jobs:
           echo "::error::Web UI did not become ready within 120s"
           docker logs smoke-test
           exit 1
+
+      - name: Verify Selkies 2 is installed
+        run: |
+          VERSION=$(docker exec smoke-test selkies --version)
+          printf '%s\n' "$VERSION"
+          if ! grep -Eq '^selkies 2\.' <<< "$VERSION"; then
+            echo "::error::Expected Selkies 2.x in the base image"
+            exit 1
+          fi
 
       - name: Verify Nicotine+ process is running
         run: |
