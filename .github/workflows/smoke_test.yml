@@ -130,14 +130,9 @@ jobs:
 
       - name: Verify Nicotine+ GUI window loaded
         run: |
-          # Auto-detect DISPLAY from the nicotine process environment
-          NICOTINE_PID=$(docker exec smoke-test pgrep -f nicotine | head -1)
-          DISPLAY_VAR=$(docker exec smoke-test bash -c "cat /proc/${NICOTINE_PID}/environ 2>/dev/null | tr '\0' '\n' | grep ^DISPLAY= | head -1")
-          echo "Nicotine+ PID: ${NICOTINE_PID}, ${DISPLAY_VAR}"
-
           echo "Waiting for Nicotine+ window to appear..."
           for i in $(seq 1 30); do
-            WINDOWS=$(docker exec smoke-test bash -c "${DISPLAY_VAR} xdotool search --name 'Nicotine' 2>/dev/null" || true)
+            WINDOWS=$(docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment xdotool search --name 'Nicotine' 2>/dev/null || true)
             if [ -n "$WINDOWS" ]; then
               echo "Nicotine+ GUI window detected after ~$((i * 2))s (window IDs: $WINDOWS)"
               exit 0
@@ -145,11 +140,12 @@ jobs:
             sleep 2
           done
           echo "::error::Nicotine+ GUI window did not appear within 60s"
+          docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment xdotool search --name 'Nicotine' || true
           docker logs smoke-test
           exit 1
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
