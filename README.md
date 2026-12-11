@@ -130,14 +130,24 @@ Selkies 2 requires host driver 580+ and toolkit 1.20.1+, with
 
 This container is based on LinuxServer's [Docker Baseimage Selkies](https://github.com/linuxserver/docker-baseimage-selkies) which means there are additional environment variables and run configurations to enable or disable specific functionality.
 
-The dashboard starts with a floating edge button; use the layout toggle to
-switch to the sidebar. The stream starts at 30 FPS with audio off and uses
-full-color (4:4:4) video when the encoder and browser support it. To reduce
-bandwidth, set `SELKIES_VIDEO_FULLCOLOR=false`. Text clipboard sync remains
-available, but binary clipboard sync is off by default. Session sharing and
-microphone forwarding are disabled and locked: they cannot be enabled from
-the browser unless the operator changes the container environment. See the
-[Selkies settings reference](https://docs.selkies.io/latest/settings/) for overrides.
+#### Selkies defaults in this image
+
+| Environment setting | Effect |
+| --- | --- |
+| `SELKIES_WM_MAXIMIZE=true\|locked` | Keeps Nicotine+ maximized and prevents minimization. |
+| `SELKIES_WM_DECORATIONS=false` | Hides the window-manager title bar. |
+| `DISABLE_WINDOW_BUTTONS=true` | Removes the window-manager buttons. |
+| `SELKIES_UI_LAYOUT=edge,default` | Starts with a floating edge button; the layout toggle switches to the sidebar. |
+| `SELKIES_FRAMERATE=30` | Starts the stream at 30 FPS. |
+| `SELKIES_VIDEO_FULLCOLOR=true` | Uses 4:4:4 color when the encoder and browser support it. Set to `false` to reduce bandwidth. |
+| `SELKIES_AUDIO_ON_START=false` | Starts with audio off; users can turn it on in the browser. |
+| `SELKIES_ENABLE_BINARY_CLIPBOARD=false` | Disables binary clipboard sync but keeps text clipboard sync available. |
+| `SELKIES_ENABLE_SHARING=false\|locked` | Disables session sharing. |
+| `SELKIES_MICROPHONE_ENABLED=false\|locked` | Disables microphone forwarding. |
+
+`|locked` means the browser cannot change the setting. To override an image
+default, set the variable in the container environment and recreate the container.
+See the [Selkies settings reference](https://docs.selkies.io/latest/settings/) for other options.
 
 #### Optional environment variables
 
