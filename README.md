@@ -36,6 +36,13 @@ docker compose up -d nicotine-plus
 Keep your existing `/config` and download mounts; the HTTP/HTTPS ports and
 Nicotine+ settings are unchanged. Back up `/config` before upgrading.
 
+If Nicotine+ was minimized, **recreate** the container with the updated image
+as shown above. Restarting the old container does not pick up new defaults.
+Selkies now keeps Nicotine+ maximized (`SELKIES_WM_MAXIMIZE=true|locked`) and
+hides its window-manager title bar and buttons. To allow normal window sizing
+and minimization, set `SELKIES_WM_MAXIMIZE=false`, `SELKIES_WM_DECORATIONS=true`
+and `DISABLE_WINDOW_BUTTONS=false` in your container environment and recreate it.
+
 If you customized Selkies in your Compose file:
 
 * Remove `SELKIES_ENCODER` to use the new multi-codec defaults, or replace `x264enc` with `h264enc`. Remove striped encoder overrides; current Selkies releases no longer support them.
@@ -122,6 +129,25 @@ Selkies 2 requires host driver 580+ and toolkit 1.20.1+, with
 ### Options in all Selkies-based GUI containers
 
 This container is based on LinuxServer's [Docker Baseimage Selkies](https://github.com/linuxserver/docker-baseimage-selkies) which means there are additional environment variables and run configurations to enable or disable specific functionality.
+
+#### Selkies defaults in this image
+
+| Environment setting | Effect |
+| --- | --- |
+| `SELKIES_WM_MAXIMIZE=true\|locked` | Keeps Nicotine+ maximized and prevents minimization. |
+| `SELKIES_WM_DECORATIONS=false` | Hides the window-manager title bar. |
+| `DISABLE_WINDOW_BUTTONS=true` | Removes the window-manager buttons. |
+| `SELKIES_UI_LAYOUT=edge,default` | Starts with a floating edge button; the layout toggle switches to the sidebar. |
+| `SELKIES_FRAMERATE=30` | Starts the stream at 30 FPS. |
+| `SELKIES_VIDEO_FULLCOLOR=true` | Uses 4:4:4 color when the encoder and browser support it. Set to `false` to reduce bandwidth. |
+| `SELKIES_AUDIO_ON_START=false` | Starts with audio off; users can turn it on in the browser. |
+| `SELKIES_ENABLE_BINARY_CLIPBOARD=false` | Disables binary clipboard sync but keeps text clipboard sync available. |
+| `SELKIES_ENABLE_SHARING=false\|locked` | Disables session sharing. |
+| `SELKIES_MICROPHONE_ENABLED=false\|locked` | Disables microphone forwarding. |
+
+`|locked` means the browser cannot change the setting. To override an image
+default, set the variable in the container environment and recreate the container.
+See the [Selkies settings reference](https://docs.selkies.io/latest/settings/) for other options.
 
 #### Optional environment variables
 
