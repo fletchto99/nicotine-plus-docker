@@ -130,7 +130,10 @@ Selkies 2 requires host driver 580+ and toolkit 1.20.1+, with
 
 This container is based on LinuxServer's [Docker Baseimage Selkies](https://github.com/linuxserver/docker-baseimage-selkies) which means there are additional environment variables and run configurations to enable or disable specific functionality.
 
-The stream starts at 30 FPS with audio off. Text clipboard sync remains
+The dashboard starts with a floating edge button; use the layout toggle to
+switch to the sidebar. The stream starts at 30 FPS with audio off and uses
+full-color (4:4:4) video when the encoder and browser support it. To reduce
+bandwidth, set `SELKIES_VIDEO_FULLCOLOR=false`. Text clipboard sync remains
 available, but binary clipboard sync is off by default. Session sharing and
 microphone forwarding are disabled and locked: they cannot be enabled from
 the browser unless the operator changes the container environment. See the
