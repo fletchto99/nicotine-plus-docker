@@ -36,6 +36,13 @@ docker compose up -d nicotine-plus
 Keep your existing `/config` and download mounts; the HTTP/HTTPS ports and
 Nicotine+ settings are unchanged. Back up `/config` before upgrading.
 
+If Nicotine+ was minimized, **recreate** the container with the updated image
+as shown above. Restarting the old container does not pick up new defaults.
+Selkies now keeps Nicotine+ maximized (`SELKIES_WM_MAXIMIZE=true|locked`) and
+hides its window-manager title bar and buttons. To allow normal window sizing
+and minimization, set `SELKIES_WM_MAXIMIZE=false`, `SELKIES_WM_DECORATIONS=true`
+and `DISABLE_WINDOW_BUTTONS=false` in your container environment and recreate it.
+
 If you customized Selkies in your Compose file:
 
 * Remove `SELKIES_ENCODER` to use the new multi-codec defaults, or replace `x264enc` with `h264enc`. Remove striped encoder overrides; current Selkies releases no longer support them.
@@ -122,6 +129,12 @@ Selkies 2 requires host driver 580+ and toolkit 1.20.1+, with
 ### Options in all Selkies-based GUI containers
 
 This container is based on LinuxServer's [Docker Baseimage Selkies](https://github.com/linuxserver/docker-baseimage-selkies) which means there are additional environment variables and run configurations to enable or disable specific functionality.
+
+The stream starts at 30 FPS with audio off. Text clipboard sync remains
+available, but binary clipboard sync is off by default. Session sharing and
+microphone forwarding are disabled and locked: they cannot be enabled from
+the browser unless the operator changes the container environment. See the
+[Selkies settings reference](https://docs.selkies.io/latest/settings/) for overrides.
 
 #### Optional environment variables
 
