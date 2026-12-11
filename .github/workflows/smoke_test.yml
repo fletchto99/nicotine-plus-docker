@@ -138,21 +138,25 @@ jobs:
             exit 1
           fi
 
-      - name: Verify Nicotine+ GUI window loaded
+      - name: Verify Nicotine+ stays visible across minimization and restart
         run: |
-          echo "Waiting for Nicotine+ window to appear..."
-          for i in $(seq 1 30); do
-            WINDOWS=$(docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment xdotool search --name 'Nicotine' 2>/dev/null || true)
-            if [ -n "$WINDOWS" ]; then
-              echo "Nicotine+ GUI window detected after ~$((i * 2))s (window IDs: $WINDOWS)"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "::error::Nicotine+ GUI window did not appear within 60s"
-          docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment xdotool search --name 'Nicotine' || true
-          docker logs smoke-test
-          exit 1
+          visible_window() {
+            docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment \
+              xdotool search --onlyvisible --limit 1 --name '^Nicotine\+$' "$@"
+          }
+          wait_for_window() {
+            for _ in $(seq 1 30); do
+              if visible_window 2>/dev/null; then return 0; fi
+              sleep 2
+            done
+            echo "::error::Nicotine+ window was not visible within 60s"
+            return 1
+          }
+          wait_for_window
+          visible_window windowminimize
+          visible_window
+          docker restart smoke-test
+          wait_for_window
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
