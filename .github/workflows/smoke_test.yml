@@ -94,10 +94,30 @@ jobs:
           docker pull "$IMAGE"
           docker tag "$IMAGE" "$TEST_IMAGE:latest"
 
-      - name: Start container
+      - name: Minimize Nicotine+ with the maximize lock disabled
+        run: |
+          docker run -d --rm --name smoke-test-unlocked \
+            -e PUID=1000 -e PGID=1000 -e SELKIES_WM_MAXIMIZE=false \
+            -v smoke-test-config:/config --shm-size=1gb "$TEST_IMAGE:latest"
+          desktop() {
+            docker exec -u 1000 smoke-test-unlocked s6-envdir /run/s6/container_environment "$@"
+          }
+          for _ in $(seq 1 30); do
+            if window=$(desktop xdotool search --onlyvisible --limit 1 --name '^Nicotine\+$' 2>/dev/null); then
+              break
+            fi
+            sleep 2
+          done
+          test -n "$window"
+          desktop timeout 10 xdotool windowminimize --sync "$window"
+          desktop xprop -id "$window" WM_STATE | grep -F 'window state: Iconic'
+          docker stop smoke-test-unlocked
+
+      - name: Recreate container with the same config and default window settings
         run: |
           docker run -d \
             --name smoke-test \
+            -v smoke-test-config:/config \
             -e PUID=1000 \
             -e PGID=1000 \
             -p 6080:6080 \
@@ -138,7 +158,7 @@ jobs:
             exit 1
           fi
 
-      - name: Verify Nicotine+ stays visible across minimization and restart
+      - name: Verify Nicotine+ recovers maximized and stays visible across minimization and restart
         run: |
           visible_window() {
             docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment \
@@ -146,10 +166,15 @@ jobs:
           }
           wait_for_window() {
             for _ in $(seq 1 30); do
-              if visible_window 2>/dev/null; then return 0; fi
+              if window=$(visible_window 2>/dev/null) &&
+                state=$(docker exec -u 1000 smoke-test s6-envdir /run/s6/container_environment \
+                  xprop -id "$window" _NET_WM_STATE) &&
+                [[ "$state" == *"_NET_WM_STATE_MAXIMIZED_HORZ"* && "$state" == *"_NET_WM_STATE_MAXIMIZED_VERT"* ]]; then
+                return 0
+              fi
               sleep 2
             done
-            echo "::error::Nicotine+ window was not visible within 60s"
+            echo "::error::Nicotine+ window was not visible and maximized within 60s (last state: ${state:-unknown})"
             return 1
           }
           wait_for_window
@@ -203,7 +228,7 @@ jobs:
       - name: Dump logs on failure
         if: failure()
         run: |
-          for CONTAINER in smoke-test smoke-test-custom-port; do
+          for CONTAINER in smoke-test-unlocked smoke-test smoke-test-custom-port; do
             if docker container inspect "$CONTAINER" > /dev/null 2>&1; then
               echo "::group::$CONTAINER logs"
               docker logs "$CONTAINER"
